@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+python-multipart
+
+langchain
+langchain-community
+langchain-ollama
+langchain-text-splitters
+
+chromadb
+pypdf

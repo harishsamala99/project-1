@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAG & Employee Management Dashboard</title>
+  
+  <!-- Modern Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Styling System / Design Tokens */
+    :root {
+      --bg-gradient: radial-gradient(circle at 50% 50%, #151932 0%, #0b0d19 100%);
+      --glass-bg: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --glass-focus: rgba(255, 255, 255, 0.15);
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --gradient-primary: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      --gradient-emerald: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      --gradient-rose: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+      --shadow-lg: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Header styling */
+    header {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(11, 13, 25, 0.6);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 1.25rem 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-container {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      width: 2.25rem;
+      height: 2.25rem;
+      background: var(--gradient-primary);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-family: 'Outfit', sans-serif;
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+    }
+
+    .brand-name {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      background: linear-gradient(to right, #ffffff, var(--text-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Navigation Links */
+    nav {
+      display: flex;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.02);
+      padding: 0.35rem;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 0.9rem;
+      padding: 0.5rem 1.25rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-btn.active {
+      color: #ffffff;
+      background: var(--gradient-primary);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+    }
+
+    /* Main Content Layout */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .dashboard-panel {
+      display: none;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    .dashboard-panel.active {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+
+    @media (min-width: 1024px) {
+      .dashboard-panel.active.two-col {
+        grid-template-columns: 1.2fr 0.8fr;
+      }
+      .dashboard-panel.active.two-col-rev {
+        grid-template-columns: 0.8fr 1.2fr;
+      }
+      .dashboard-panel.active.three-col {
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+    }
+
+    /* Glass Cards */
+    .glass-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: transparent;
+      transition: background 0.3s ease;
+    }
+
+    .glass-card.accent-blue::before {
+      background: var(--accent-blue);
+    }
+
+    .glass-card.accent-purple::before {
+      background: var(--accent-purple);
+    }
+
+    .glass-card.accent-emerald::before {
+      background: var(--accent-emerald);
+    }
+
+    .glass-card-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Form Styles */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    select,
+    textarea {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent-blue);
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    /* Checkbox list styled */
+    .checkbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      max-height: 150px;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.01);
+      padding: 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--glass-border);
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-item input[type="checkbox"] {
+      width: 1.1rem;
+      height: 1.1rem;
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+    }
+
+    .checkbox-label {
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    /* Buttons styling */
+    .btn {
+      background: var(--gradient-primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem 1.5rem;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      box-shadow: none;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: none;
+    }
+
+    .btn-rose {
+      background: var(--gradient-rose);
+      box-shadow: 0 4px 12px rgba(244, 63, 94, 0.2);
+    }
+
+    .btn-rose:hover {
+      box-shadow: 0 6px 16px rgba(244, 63, 94, 0.35);
+    }
+
+    /* Stats Grid */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      position: relative;
+    }
+
+    .stat-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Drag & Drop Upload Zone */
+    .upload-zone {
+      border: 2px dashed var(--glass-border);
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.01);
+      transition: all 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .upload-zone:hover, .upload-zone.dragging {
+      border-color: var(--accent-blue);
+      background: rgba(59, 130, 246, 0.04);
+    }
+
+    .upload-icon {
+      font-size: 2rem;
+      color: var(--accent-blue);
+    }
+
+    .upload-text {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .upload-file-name {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin-top: 0.5rem;
+    }
+
+    /* Tables */
+    .table-container {
+      overflow-x: auto;
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-success {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+    }
+
+    .badge-warning {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+    }
+
+    /* RAG Chat Bubble styles */
+    .chat-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-height: 200px;
+      max-height: 380px;
+      overflow-y: auto;
+      background: rgba(0, 0, 0, 0.15);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .chat-msg {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      max-width: 85%;
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .chat-msg.user {
+      align-self: flex-end;
+      background: var(--gradient-primary);
+      color: #ffffff;
+      border-bottom-right-radius: 2px;
+    }
+
+    .chat-msg.assistant {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+      border-bottom-left-radius: 2px;
+      border: 1px solid var(--glass-border);
+    }
+
+    .sources-list {
+      margin-top: 0.5rem;
+      border-top: 1px dashed var(--glass-border);
+      padding-top: 0.4rem;
+      font-size: 0.75rem;
+      color: var(--accent-blue);
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .source-tag {
+      background: rgba(59, 130, 246, 0.1);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    /* Notifications */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      padding: 1rem 1.5rem;
+      border-radius: 10px;
+      background: rgba(11, 13, 25, 0.95);
+      border: 1px solid var(--glass-border);
+      color: #ffffff;
+      font-weight: 500;
+      font-size: 0.9rem;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transform: translateY(150%);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 1000;
+    }
+
+    .toast.active {
+      transform: translateY(0);
+    }
+
+    .toast-icon {
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+    }
+
+    .toast-success .toast-icon {
+      background: var(--accent-emerald);
+      color: #ffffff;
+    }
+
+    .toast-error .toast-icon {
+      background: var(--accent-rose);
+      color: #ffffff;
+    }
+
+    /* Loader */
+    .spinner {
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 50%;
+      border-left-color: #ffffff;
+      animation: spin 0.8s linear infinite;
+      display: inline-block;
+    }
+
+    /* Tree View (Manager Reports) */
+    .tree-node {
+      margin-left: 1.5rem;
+      border-left: 1px dashed var(--glass-border);
+      padding-left: 1rem;
+      position: relative;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .tree-node::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0.75rem;
+      width: 0.75rem;
+      border-top: 1px dashed var(--glass-border);
+    }
+
+    .tree-item {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tree-item-name {
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .tree-item-dept {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-container">
+      <div class="brand-logo">R</div>
+      <span class="brand-name">Sparkle Admin Console</span>
+    </div>
+    <nav>
+      <button class="nav-btn active" onclick="switchPanel('rag-hub', this)">RAG Assistant</button>
+      <button class="nav-btn" onclick="switchPanel('org-hub', this)">Employee Roster</button>
+      <button class="nav-btn" onclick="switchPanel('email-hub', this)">Email Center</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- PANEL 1: RAG HUB -->
+    <div id="rag-hub" class="dashboard-panel active two-col">
+      <!-- Left side: Upload and Inventory -->
+      <div class="glass-card accent-blue">
+        <h2 class="glass-card-title">
+          <span>Document Library</span>
+          <button class="btn btn-secondary btn-rose" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="resetVectorDB()">Reset Vector DB</button>
+        </h2>
+        
+        <div class="stats-row">
+          <div class="stat-card">
+            <div id="indexed-docs-count" class="stat-value">0</div>
+            <div class="stat-label">Indexed Vector Chunks</div>
+          </div>
+          <div class="stat-card">
+            <div id="uploaded-files-count" class="stat-value">0</div>
+            <div class="stat-label">Uploaded Documents</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Add New Document (PDF only)</label>
+          <div class="upload-zone" id="dropzone" onclick="document.getElementById('file-input').click()">
+            <div class="upload-icon">📥</div>
+            <div class="upload-text">Click to choose or Drag & Drop PDF here</div>
+            <input type="file" id="file-input" accept=".pdf" style="display: none" onchange="handleFileSelect(event)">
+            <div class="upload-file-name" id="selected-file-name"></div>
+          </div>
+          <button id="upload-btn" class="btn" style="margin-top: 0.5rem;" onclick="uploadFile()" disabled>Upload & Index</button>
+        </div>
+
+        <div class="form-group">
+          <label>Uploaded Document Inventory</label>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>File Name</th>
+                  <th>Size (KB)</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="documents-table-body">
+                <tr>
+                  <td colspan="3" style="text-align: center; color: var(--text-secondary);">Loading files...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right side: Chat RAG -->
+      <div class="glass-card accent-purple">
+        <h2 class="glass-card-title">Ask Document Assistant</h2>
+        <div class="chat-container" id="chat-box">
+          <div class="chat-msg assistant">
+            Hi! Upload your PDF documents and ask me anything about their contents. I will answer based strictly on the indexed context.
+          </div>
+        </div>
+        
+        <div style="display: flex; gap: 0.75rem;">
+          <input type="text" id="rag-question" placeholder="Ask a question about the documents..." style="flex: 1;" onkeypress="handleChatKey(event)">
+          <button class="btn" onclick="askQuestion()">
+            <span id="rag-btn-text">Ask</span>
+            <span id="rag-spinner" class="spinner" style="display: none; width: 1rem; height: 1rem; border-width: 2px;"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 2: EMPLOYEE & ORGANIZATIONAL ROSTER -->
+    <div id="org-hub" class="dashboard-panel two-col" style="display: none;">
+      <!-- Left side: Directories -->
+      <div class="glass-card accent-blue" style="gap: 2rem;">
+        <div>
+          <h2 class="glass-card-title" style="margin-bottom: 1rem;">Managers</h2>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Department</th>
+                  <th>Experience</th>
+                </tr>
+              </thead>
+              <tbody id="managers-table-body">
+                <tr>
+                  <td colspan="4" style="text-align: center; color: var(--text-secondary);">Loading managers...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="glass-card-title" style="margin-bottom: 1rem;">Employees</h2>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Department</th>
+                  <th>Tech</th>
+                  <th>BG Verified</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="employees-table-body">
+                <tr>
+                  <td colspan="6" style="text-align: center; color: var(--text-secondary);">Loading employees...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right side: Add Forms, Hierarchy & Reports -->
+      <div style="display: flex; flex-direction: column; gap: 2rem;">
+        <!-- Creation Cards Tabs -->
+        <div class="glass-card accent-emerald">
+          <div style="display: flex; border-bottom: 1px solid var(--glass-border); padding-bottom: 0.75rem; gap: 1rem;">
+            <button id="tab-add-emp-btn" class="nav-btn active" style="padding: 0.4rem 1rem;" onclick="switchFormTab('emp')">Add Employee</button>
+            <button id="tab-add-mgr-btn" class="nav-btn" style="padding: 0.4rem 1rem;" onclick="switchFormTab('mgr')">Add Manager</button>
+          </div>
+
+          <!-- Add Employee Form -->
+          <div id="form-add-employee" style="display: flex; flex-direction: column; gap: 1rem;">
+            <div class="form-group">
+              <label>Name</label>
+              <input type="text" id="emp-name" placeholder="John Doe">
+            </div>
+            <div class="form-group">
+              <label>Department</label>
+              <input type="text" id="emp-dept" placeholder="Engineering">
+            </div>
+            <div class="form-group">
+              <label>Age</label>
+              <input type="number" id="emp-age" placeholder="28">
+            </div>
+            <div class="form-group">
+              <label>Technology</label>
+              <input type="text" id="emp-tech" placeholder="Python, FastAPI">
+            </div>
+            <div class="form-group">
+              <label>Experience (Years)</label>
+              <input type="number" id="emp-exp" placeholder="5">
+            </div>
+            <div class="form-group">
+              <label>Manager</label>
+              <select id="emp-manager-select">
+                <option value="">-- Select Manager --</option>
+              </select>
+            </div>
+            <button class="btn" onclick="submitEmployee()">Create Employee</button>
+          </div>
+
+          <!-- Add Manager Form -->
+          <div id="form-add-manager" style="display: none; flex-direction: column; gap: 1rem;">
+            <div class="form-group">
+              <label>Name</label>
+              <input type="text" id="mgr-name" placeholder="Alice Smith">
+            </div>
+            <div class="form-group">
+              <label>Department</label>
+              <input type="text" id="mgr-dept" placeholder="Engineering">
+            </div>
+            <div class="form-group">
+              <label>Age</label>
+              <input type="number" id="mgr-age" placeholder="42">
+            </div>
+            <div class="form-group">
+              <label>Technology</label>
+              <input type="text" id="mgr-tech" placeholder="Architecture, Node">
+            </div>
+            <div class="form-group">
+              <label>Experience (Years)</label>
+              <input type="number" id="mgr-exp" placeholder="15">
+            </div>
+            <button class="btn" onclick="submitManager()">Create Manager</button>
+          </div>
+        </div>
+
+        <!-- Subordinate Reports Card -->
+        <div class="glass-card accent-purple">
+          <h2 class="glass-card-title">Manager Org Report</h2>
+          <div style="display: flex; gap: 0.5rem; align-items: flex-end;">
+            <div class="form-group" style="flex: 1;">
+              <label>Choose Manager</label>
+              <select id="report-manager-select">
+                <option value="">-- Loading Managers --</option>
+              </select>
+            </div>
+            <button class="btn btn-secondary" onclick="generateReport()" style="height: 42px;">Fetch Report</button>
+          </div>
+          
+          <div id="org-report-output" style="background: rgba(0, 0, 0, 0.15); padding: 1rem; border-radius: 12px; max-height: 250px; overflow-y: auto; display: none;">
+            <!-- Tree node layout loaded dynamically -->
+          </div>
+          <div id="org-report-empty" style="text-align: center; color: var(--text-secondary); font-size: 0.9rem;">
+            Select a manager above to view their organizational chart.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 3: EMAIL CENTER -->
+    <div id="email-hub" class="dashboard-panel two-col-rev" style="display: none;">
+      <!-- Left side: File Selection & Options -->
+      <div class="glass-card accent-blue">
+        <h2 class="glass-card-title">Attached Documents</h2>
+        
+        <div class="form-group">
+          <label>Select Uploaded Files to Attach</label>
+          <div class="checkbox-list" id="email-attachments-checklist">
+            <!-- Dynamically populated files -->
+            <div style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; margin: 1rem 0;">No documents uploaded yet</div>
+          </div>
+        </div>
+
+        <div style="background: rgba(59, 130, 246, 0.05); padding: 1rem; border-radius: 12px; border: 1px solid rgba(59, 130, 246, 0.15); font-size: 0.85rem; line-height: 1.5;">
+          <strong style="color: #ffffff;">Email Mode Info:</strong>
+          <p style="margin-top: 0.25rem; color: var(--text-secondary);">If documents are selected, the system will read files from your server's <code style="color: var(--accent-blue);">uploads/</code> directory, attach them securely as PDF files, and send them. If no documents are checked, a custom email will be sent.</p>
+        </div>
+      </div>
+
+      <!-- Right side: Email Sender Form -->
+      <div class="glass-card accent-purple">
+        <h2 class="glass-card-title">Send Email Dispatch</h2>
+        
+        <div class="form-group">
+          <label>Recipient Address</label>
+          <input type="email" id="email-recipient" value="samalaharishkumar99@gmail.com" placeholder="samalaharishkumar99@gmail.com">
+        </div>
+
+        <div class="form-group">
+          <label>Subject</label>
+          <input type="text" id="email-subject" placeholder="Document Delivery: Background Verified & Docs">
+        </div>
+
+        <div class="form-group">
+          <label>Email Body (supports Plain Text / HTML)</label>
+          <textarea id="email-body" placeholder="Hello,&#10;&#10;Please find the requested employee background verification and documentation files attached.&#10;&#10;Regards,&#10;System Administrator"></textarea>
+        </div>
+
+        <div class="form-group" style="flex-direction: row; align-items: center; gap: 0.5rem; cursor: pointer;">
+          <input type="checkbox" id="email-is-html" style="width: 1.1rem; height: 1.1rem; accent-color: var(--accent-purple);">
+          <label for="email-is-html" style="user-select: none; cursor: pointer;">Send as HTML Email</label>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+          <button class="btn btn-secondary" onclick="clearEmailForm()">Reset Form</button>
+          <button id="email-send-btn" class="btn" onclick="sendEmail()">
+            <span id="email-btn-text">Send Email</span>
+            <span id="email-spinner" class="spinner" style="display: none; width: 1rem; height: 1rem; border-width: 2px;"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- TOAST ALERT -->
+  <div id="toast-notification" class="toast toast-success">
+    <div class="toast-icon" id="toast-icon">✓</div>
+    <span id="toast-message">Operation successful!</span>
+  </div>
+
+  <script>
+    // Core state
+    let uploadedFiles = [];
+    let managersList = [];
+    let employeesList = [];
+    
+    // On Load
+    window.addEventListener('DOMContentLoaded', () => {
+      // Initialize Dropzone events
+      initDropzone();
+      // Fetch initial data
+      refreshAllData();
+      
+      // Keep background refresh every 15s to keep lists synchronized
+      setInterval(() => {
+        refreshAllData(true);
+      }, 15000);
+    });
+
+    // Panel Navigation
+    function switchPanel(panelId, btnElement) {
+      document.querySelectorAll('.dashboard-panel').forEach(p => {
+        p.style.display = 'none';
+        p.classList.remove('active');
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      
+      const targetPanel = document.getElementById(panelId);
+      targetPanel.style.display = 'grid'; // Maintain grid styling
+      targetPanel.classList.add('active');
+      btnElement.classList.add('active');
+    }
+
+    // Tab switcher inside Employee Card
+    function switchFormTab(tab) {
+      if (tab === 'emp') {
+        document.getElementById('tab-add-emp-btn').classList.add('active');
+        document.getElementById('tab-add-mgr-btn').classList.remove('active');
+        document.getElementById('form-add-employee').style.display = 'flex';
+        document.getElementById('form-add-manager').style.display = 'none';
+      } else {
+        document.getElementById('tab-add-emp-btn').classList.remove('active');
+        document.getElementById('tab-add-mgr-btn').classList.add('active');
+        document.getElementById('form-add-employee').style.display = 'none';
+        document.getElementById('form-add-manager').style.display = 'flex';
+      }
+    }
+
+    // Dropzone Setup
+    function initDropzone() {
+      const dropzone = document.getElementById('dropzone');
+      if (!dropzone) return;
+      
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          dropzone.classList.add('dragging');
+        }, false);
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('dragging');
+        }, false);
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files.length) {
+          const fileInput = document.getElementById('file-input');
+          fileInput.files = files;
+          handleFileSelect({ target: fileInput });
+        }
+      });
+    }
+
+    // Handles File selection
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (file) {
+        if (!file.name.toLowerCase().endsWith('.pdf')) {
+          showNotification("Only PDF documents are supported!", "error");
+          document.getElementById('file-input').value = "";
+          document.getElementById('selected-file-name').innerText = "";
+          document.getElementById('upload-btn').disabled = true;
+          return;
+        }
+        document.getElementById('selected-file-name').innerText = `Selected file: ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+        document.getElementById('upload-btn').disabled = false;
+      }
+    }
+
+    // Notifications Toast helper
+    function showNotification(message, type = "success") {
+      const toast = document.getElementById('toast-notification');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-message');
+      
+      toast.className = `toast toast-${type} active`;
+      icon.innerText = type === "success" ? "✓" : "✗";
+      text.innerText = message;
+      
+      setTimeout(() => {
+        toast.classList.remove('active');
+      }, 4000);
+    }
+
+    // Fetch and sync data helper
+    async function refreshAllData(silent = false) {
+      try {
+        await Promise.all([
+          fetchDocuments(),
+          fetchVectorStats(),
+          fetchManagers(),
+          fetchEmployees()
+        ]);
+      } catch (err) {
+        if (!silent) {
+          showNotification("Failed to synchronize dashboard with API.", "error");
+          console.error(err);
+        }
+      }
+    }
+
+    // Fetch Uploaded PDF inventory
+    async function fetchDocuments() {
+      const res = await fetch('/rag/documents');
+      if (!res.ok) throw new Error("Fetch docs failed");
+      const docs = await res.json();
+      uploadedFiles = docs;
+      
+      // Update Upload Count
+      document.getElementById('uploaded-files-count').innerText = docs.length;
+
+      // Update Documents Table
+      const tableBody = document.getElementById('documents-table-body');
+      if (docs.length === 0) {
+        tableBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-secondary);">No documents uploaded yet.</td></tr>`;
+      } else {
+        tableBody.innerHTML = docs.map(doc => `
+          <tr>
+            <td style="font-weight: 500; color: #ffffff;">${doc.name}</td>
+            <td>${doc.size_kb} KB</td>
+            <td>
+              <button class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="preselectFileForEmail('${doc.name}')">Select to Email</button>
+              <button class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; border-color: rgba(244, 63, 94, 0.4); margin-left: 0.25rem;" onclick="deleteDocument('${doc.name}')">Delete</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Update Email Checklist
+      const checklist = document.getElementById('email-attachments-checklist');
+      if (docs.length === 0) {
+        checklist.innerHTML = `<div style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; margin: 1rem 0;">No documents uploaded yet</div>`;
+      } else {
+        checklist.innerHTML = docs.map(doc => `
+          <label class="checkbox-item">
+            <input type="checkbox" name="email-file-attachment" value="${doc.name}">
+            <span class="checkbox-label">${doc.name} (${doc.size_kb} KB)</span>
+          </label>
+        `).join('');
+      }
+    }
+
+    // Fetch vector DB stats
+    async function fetchVectorStats() {
+      const res = await fetch('/rag/stats');
+      if (!res.ok) throw new Error("Fetch stats failed");
+      const stats = await res.json();
+      document.getElementById('indexed-docs-count').innerText = stats.documents_indexed || 0;
+    }
+
+    // Fetch Managers
+    async function fetchManagers() {
+      const res = await fetch('/managers/list');
+      if (!res.ok) throw new Error("Fetch managers failed");
+      const managers = await res.json();
+      managersList = managers;
+
+      // Populate Table
+      const tbody = document.getElementById('managers-table-body');
+      if (managers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">No managers found.</td></tr>`;
+      } else {
+        tbody.innerHTML = managers.map(mgr => `
+          <tr>
+            <td>${mgr.id}</td>
+            <td style="font-weight: 600; color: #ffffff;">${mgr.name}</td>
+            <td>${mgr.department}</td>
+            <td>${mgr.total_experience} yrs</td>
+          </tr>
+        `).join('');
+      }
+
+      // Populate Add Employee dropdown & Report select
+      const empMgrSelect = document.getElementById('emp-manager-select');
+      const reportMgrSelect = document.getElementById('report-manager-select');
+      
+      const currentEmpVal = empMgrSelect.value;
+      const currentRepVal = reportMgrSelect.value;
+
+      const optsHtml = `<option value="">-- Select Manager --</option>` + 
+        managers.map(m => `<option value="${m.id}">${m.name} (${m.department})</option>`).join('');
+      
+      empMgrSelect.innerHTML = optsHtml;
+      reportMgrSelect.innerHTML = `<option value="">-- Select Manager --</option>` + 
+        managers.map(m => `<option value="${m.id}">${m.name} (${m.department})</option>`).join('');
+
+      empMgrSelect.value = currentEmpVal;
+      reportMgrSelect.value = currentRepVal;
+    }
+
+    // Fetch Employees
+    async function fetchEmployees() {
+      const res = await fetch('/employees/');
+      if (!res.ok) throw new Error("Fetch employees failed");
+      const data = await res.json();
+      const employees = data.employees || [];
+      employeesList = employees;
+
+      const tbody = document.getElementById('employees-table-body');
+      if (employees.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary);">No employees found.</td></tr>`;
+      } else {
+        tbody.innerHTML = employees.map(emp => `
+          <tr>
+            <td>${emp.id}</td>
+            <td style="font-weight: 600; color: #ffffff;">${emp.name}</td>
+            <td>${emp.department}</td>
+            <td>${emp.technology}</td>
+            <td>
+              <span class="badge ${emp.background_verification ? 'badge-success' : 'badge-warning'}">
+                ${emp.background_verification ? 'Verified' : 'Pending'}
+              </span>
+            </td>
+            <td>
+              <button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem; border-color: rgba(16, 185, 129, 0.4);" onclick="verifyEmployeeProfile(${emp.id})">Verify</button>
+              <button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem; border-color: rgba(59, 130, 246, 0.4); margin-left: 0.25rem;" onclick="generateEmployeeReport(${emp.id})">Report</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // Document Upload
+    async function uploadFile() {
+      const fileInput = document.getElementById('file-input');
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const uploadBtn = document.getElementById('upload-btn');
+      uploadBtn.innerText = "Indexing...";
+      uploadBtn.disabled = true;
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const res = await fetch('/rag/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.detail || "Upload failed");
+        }
+
+        const data = await res.json();
+        showNotification(`Success: Indexed ${data.chunks_created} chunks of ${data.filename}!`);
+        
+        // Reset file select
+        fileInput.value = "";
+        document.getElementById('selected-file-name').innerText = "";
+        
+        refreshAllData();
+      } catch (err) {
+        showNotification(err.message, "error");
+        uploadBtn.disabled = false;
+        uploadBtn.innerText = "Upload & Index";
+      }
+    }
+
+    // Reset Vector Database
+    async function resetVectorDB() {
+      if (!confirm("Are you sure you want to delete all indexed document chunks? This will clear the Chroma Vector database.")) {
+        return;
+      }
+      try {
+        const res = await fetch('/rag/reset', { method: 'DELETE' });
+        if (!res.ok) throw new Error("Reset failed");
+        showNotification("Vector database successfully cleared!");
+        refreshAllData();
+      } catch (err) {
+        showNotification(err.message, "error");
+      }
+    }
+
+    // Delete Document
+    async function deleteDocument(filename) {
+      if (!confirm(`Are you sure you want to delete "${filename}"? This will permanently delete the file and remove its indexed chunks from the chatbot.`)) {
+        return;
+      }
+      try {
+        const res = await fetch(`/rag/documents/${encodeURIComponent(filename)}`, {
+          method: 'DELETE'
+        });
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.detail || "Delete failed");
+        }
+        const data = await res.json();
+        showNotification(`Success: ${data.message || 'Document deleted successfully!'}`);
+        refreshAllData();
+      } catch (err) {
+        showNotification(err.message, "error");
+      }
+    }
+
+    // RAG Chat Question Submission
+    function handleChatKey(e) {
+      if (e.key === 'Enter') {
+        askQuestion();
+      }
+    }
+
+    async function askQuestion() {
+      const questionInput = document.getElementById('rag-question');
+      const questionText = questionInput.value.trim();
+      if (!questionText) return;
+
+      // Add User Message to Chat UI
+      const chatBox = document.getElementById('chat-box');
+      const userMsgDiv = document.createElement('div');
+      userMsgDiv.className = 'chat-msg user';
+      userMsgDiv.innerText = questionText;
+      chatBox.appendChild(userMsgDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      // Set Loading UI
+      const spinner = document.getElementById('rag-spinner');
+      const btnText = document.getElementById('rag-btn-text');
+      spinner.style.display = 'inline-block';
+      btnText.style.display = 'none';
+      questionInput.value = "";
+
+      try {
+        const res = await fetch('/rag/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: questionText })
+        });
+
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.detail || "RAG query failed");
+        }
+
+        const data = await res.json();
+        
+        // Add Assistant Response
+        const assistantMsgDiv = document.createElement('div');
+        assistantMsgDiv.className = 'chat-msg assistant';
+        
+        let sourcesHtml = '';
+        if (data.sources && data.sources.length > 0) {
+          const uniqPages = [...new Set(data.sources.map(s => s.page).filter(p => p !== null))];
+          if (uniqPages.length > 0) {
+            sourcesHtml = `<div class="sources-list"><strong>Sources:</strong> ${uniqPages.map(p => `<span class="source-tag">Page ${p}</span>`).join('')}</div>`;
+          }
+        }
+
+        assistantMsgDiv.innerHTML = `
+          <div>${data.answer}</div>
+          ${sourcesHtml}
+        `;
+        
+        chatBox.appendChild(assistantMsgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      } catch (err) {
+        const errorMsgDiv = document.createElement('div');
+        errorMsgDiv.className = 'chat-msg assistant';
+        errorMsgDiv.style.borderColor = 'var(--accent-rose)';
+        errorMsgDiv.innerText = `Error: ${err.message}`;
+        chatBox.appendChild(errorMsgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      } finally {
+        spinner.style.display = 'none';
+        btnText.style.display = 'inline';
+      }
+    }
+
+    // Submit Manager
+    async function submitManager() {
+      const name = document.getElementById('mgr-name').value.trim();
+      const department = document.getElementById('mgr-dept').value.trim();
+      const age = parseInt(document.getElementById('mgr-age').value);
+      const technology = document.getElementById('mgr-tech').value.trim();
+      const total_experience = parseInt(document.getElementById('mgr-exp').value);
+
+      if (!name || !department || isNaN(age) || !technology || isNaN(total_experience)) {
+        showNotification("All fields must be correctly filled!", "error");
+        return;
+      }
+
+      try {
+        const res = await fetch('/managers/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, department, age, technology, total_experience })
+        });
+
+        if (!res.ok) throw new Error("Failed to create manager");
+        showNotification("Manager created successfully!");
+        
+        // Clear Form
+        ['mgr-name', 'mgr-dept', 'mgr-age', 'mgr-tech', 'mgr-exp'].forEach(id => {
+          document.getElementById(id).value = "";
+        });
+        
+        refreshAllData();
+      } catch (err) {
+        showNotification(err.message, "error");
+      }
+    }
+
+    // Submit Employee
+    async function submitEmployee() {
+      const name = document.getElementById('emp-name').value.trim();
+      const department = document.getElementById('emp-dept').value.trim();
+      const age = parseInt(document.getElementById('emp-age').value);
+      const technology = document.getElementById('emp-tech').value.trim();
+      const total_experience = parseInt(document.getElementById('emp-exp').value);
+      const manager_id_val = document.getElementById('emp-manager-select').value;
+      const manager_id = manager_id_val ? parseInt(manager_id_val) : null;
+
+      if (!name || !department || isNaN(age) || !technology || isNaN(total_experience)) {
+        showNotification("All fields must be correctly filled!", "error");
+        return;
+      }
+
+      try {
+        const res = await fetch('/employees/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, department, age, technology, total_experience, manager_id })
+        });
+
+        if (!res.ok) throw new Error("Failed to create employee");
+        showNotification("Employee created successfully!");
+        
+        // Clear Form
+        ['emp-name', 'emp-dept', 'emp-age', 'emp-tech', 'emp-exp', 'emp-manager-select'].forEach(id => {
+          document.getElementById(id).value = "";
+        });
+        
+        refreshAllData();
+      } catch (err) {
+        showNotification(err.message, "error");
+      }
+    }
+
+    // Verify Employee Profile & Send Verification Notification Email
+    async function verifyEmployeeProfile(empId) {
+      const recipient = prompt("Enter recipient email for verification notification (leave empty for samalaharishkumar99@gmail.com):");
+      if (recipient === null) return; // user cancelled
+
+      let url = `/rag/verify?employee_id=${empId}`;
+      if (recipient.trim()) {
+        url += `&recipient_email=${encodeURIComponent(recipient.trim())}`;
+      }
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.detail || "Verification failed");
+        }
+        const data = await res.json();
+        
+        let emailMsg = data.email_notification.sent 
+          ? `Notification sent to ${data.email_notification.recipient}`
+          : `Email failed: ${data.email_notification.detail}`;
+          
+        showNotification(`Profile ${data.name} verified. ${emailMsg}`);
+        refreshAllData();
+      } catch (err) {
+        showNotification(err.message, "error");
+      }
+    }
+
+    // Generate detailed HTML profile report and open in new tab
+    async function generateEmployeeReport(empId) {
+      try {
+        const res = await fetch(`/employees/${empId}/report`, {
+          method: 'POST'
+        });
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.detail || "Report generation failed");
+        }
+        const data = await res.json();
+        showNotification(`Report generated successfully: ${data.filename}`);
+        
+        // Open the report file in a new tab
+        window.open(`/uploads/${data.filename}`, '_blank');
+        
+        // Refresh documents lists
+        refreshAllData();
+      } catch (err) {
+        showNotification(err.message, "error");
+      }
+    }
+
+    // Build recursive organizational reports tree
+    async function generateReport() {
+      const mgrId = document.getElementById('report-manager-select').value;
+      if (!mgrId) {
+        showNotification("Please select a manager first!", "error");
+        return;
+      }
+
+      try {
+        const res = await fetch(`/report/manager?manager_id=${mgrId}`);
+        if (!res.ok) throw new Error("Report fetch failed");
+        const data = await res.json();
+
+        const reportOutput = document.getElementById('org-report-output');
+        const reportEmpty = document.getElementById('org-report-empty');
+
+        if (!data.subordinates || data.subordinates.length === 0) {
+          reportOutput.innerHTML = `
+            <div class="tree-item">
+              <span class="tree-item-name">${data.manager.name} (Manager ID: ${data.manager.id})</span>
+              <span class="tree-item-dept">No direct reports found</span>
+            </div>
+          `;
+        } else {
+          // Reconstruct tree visually
+          // Simple tree formatter from linear list with manager_id references
+          const list = data.subordinates;
+          const manager = data.manager;
+          
+          let html = `
+            <div class="tree-item" style="border-left: 2px solid var(--accent-blue);">
+              <span class="tree-item-name">👑 ${manager.name} (${manager.department} Lead)</span>
+              <span class="tree-item-dept">Manager ID: ${manager.id}</span>
+            </div>
+          `;
+          
+          // Function to render children recursively
+          function renderTreeChildren(parentId) {
+            const children = list.filter(item => item.manager_id === parentId);
+            if (children.length === 0) return '';
+            
+            let childHtml = '<div class="tree-node">';
+            children.forEach(child => {
+              childHtml += `
+                <div class="tree-item" style="margin-top:0.4rem;">
+                  <span class="tree-item-name">👤 ${child.name} (${child.technology})</span>
+                  <span class="tree-item-dept">ID: ${child.id}</span>
+                </div>
+                ${renderTreeChildren(child.id)}
+              `;
+            });
+            childHtml += '</div>';
+            return childHtml;
+          }
+
+          html += renderTreeChildren(manager.id);
+          reportOutput.innerHTML = html;
+        }
+
+        reportOutput.style.display = 'block';
+        reportEmpty.style.display = 'none';
+      } catch (err) {
+        showNotification(err.message, "error");
+      }
+    }
+
+    // Preselect file for email panel & navigate
+    function preselectFileForEmail(filename) {
+      switchPanel('email-hub', document.querySelectorAll('.nav-btn')[2]);
+      setTimeout(() => {
+        const checkboxes = document.querySelectorAll('input[name="email-file-attachment"]');
+        checkboxes.forEach(cb => {
+          if (cb.value === filename) {
+            cb.checked = true;
+          }
+        });
+      }, 100);
+    }
+
+    // Clear Email form
+    function clearEmailForm() {
+      document.getElementById('email-recipient').value = "samalaharishkumar99@gmail.com";
+      document.getElementById('email-subject').value = "";
+      document.getElementById('email-body').value = "";
+      document.getElementById('email-is-html').checked = false;
+      const checkboxes = document.querySelectorAll('input[name="email-file-attachment"]');
+      checkboxes.forEach(cb => cb.checked = false);
+    }
+
+    // Send custom or attached email
+    async function sendEmail() {
+      const recipient = document.getElementById('email-recipient').value.trim();
+      const subject = document.getElementById('email-subject').value.trim();
+      const body = document.getElementById('email-body').value.trim();
+      const isHtml = document.getElementById('email-is-html').checked;
+      
+      if (!subject || !body) {
+        showNotification("Subject and Body are required to send emails!", "error");
+        return;
+      }
+
+      // Collect checked files
+      const checkedFiles = [];
+      const checkboxes = document.querySelectorAll('input[name="email-file-attachment"]:checked');
+      checkboxes.forEach(cb => checkedFiles.push(cb.value));
+
+      // Loading State
+      const sendBtn = document.getElementById('email-send-btn');
+      const btnText = document.getElementById('email-btn-text');
+      const spinner = document.getElementById('email-spinner');
+      
+      sendBtn.disabled = true;
+      btnText.style.display = 'none';
+      spinner.style.display = 'inline-block';
+
+      try {
+        let res;
+        if (checkedFiles.length > 0) {
+          // Sending files using our new endpoint POST /rag/send-document-email
+          res = await fetch('/rag/send-document-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              recipient,
+              subject,
+              body,
+              html_body: isHtml ? body : null,
+              document_names: checkedFiles
+            })
+          });
+        } else {
+          // Sending text/HTML-only email via POST /rag/send-custom-email
+          res = await fetch('/rag/send-custom-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              recipient,
+              subject,
+              body,
+              html_body: isHtml ? body : null
+            })
+          });
+        }
+
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.detail || "Email dispatch failed");
+        }
+
+        const data = await res.json();
+        showNotification(`Success: ${data.message} to ${data.recipient}`);
+        clearEmailForm();
+      } catch (err) {
+        showNotification(err.message, "error");
+      } finally {
+        sendBtn.disabled = false;
+        btnText.style.display = 'inline';
+        spinner.style.display = 'none';
+      }
+    }
+  </script>
+</body>
+</html>
